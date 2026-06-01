@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaxBot India</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6fb; color: #1f2937; }
+    header { background: #0f172a; color: #fff; padding: 20px; text-align: center; }
+    .container { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    .disclaimer { background: #fef3c7; border: 1px solid #fde68a; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; }
+    .chat-window { display: flex; flex-direction: column; gap: 12px; }
+    .bubble { max-width: 100%; padding: 14px 18px; border-radius: 18px; line-height: 1.6; }
+    .user { align-self: flex-end; background: #0f172a; color: #fff; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: #e2e8f0; color: #0f172a; border-bottom-left-radius: 4px; }
+    .sources { margin-top: 8px; font-size: 0.95rem; color: #334155; }
+    .sources strong { display: block; margin-bottom: 4px; }
+    .input-area { display: flex; gap: 12px; margin-top: 20px; }
+    textarea { width: 100%; min-height: 110px; border: 1px solid #cbd5e1; border-radius: 14px; padding: 14px; resize: vertical; font-size: 1rem; }
+    button { background: #0f172a; color: #fff; border: none; border-radius: 14px; padding: 14px 18px; cursor: pointer; transition: background 0.2s ease; }
+    button:hover { background: #1e293b; }
+    .footer { margin: 24px 0 40px; text-align: center; color: #64748b; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TaxBot India</h1>
+    <p>RAG-based Indian income tax assistant with cited sources</p>
+  </header>
+
+  <div class="container">
+    <div class="disclaimer">
+      <strong>Disclaimer:</strong> Not a substitute for professional tax advice. Please consult a Chartered Accountant for advice specific to your situation.
+    </div>
+
+    <div id="chat" class="chat-window"></div>
+
+    <div class="input-area">
+      <textarea id="question" placeholder="Ask a question about Indian income tax..."></textarea>
+      <button id="send">Send</button>
+    </div>
+  </div>
+
+  <div class="footer">Built for IT Act and CBDT circular retrieval. Answers are grounded in indexed documents.</div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const questionInput = document.getElementById('question');
+    const sendButton = document.getElementById('send');
+
+    function addMessage(text, role, sources = []) {
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${role}`;
+      bubble.textContent = text;
+      chat.appendChild(bubble);
+
+      if (role === 'bot' && sources.length) {
+        const sourceBlock = document.createElement('div');
+        sourceBlock.className = 'sources';
+        sourceBlock.innerHTML = `<strong>Sources:</strong>${sources.map(src => `<div>• ${src}</div>`).join('')}`;
+        chat.appendChild(sourceBlock);
+      }
+
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function submitQuestion() {
+      const question = questionInput.value.trim();
+      if (!question) return;
+
+      addMessage(question, 'user');
+      questionInput.value = '';
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question }),
+        });
+
+        const payload = await response.json();
+        if (!response.ok) {
+          addMessage(payload.detail || 'Unable to fetch answer.', 'bot');
+          return;
+        }
+
+        addMessage(payload.answer, 'bot', payload.sources || []);
+      } catch (error) {
+        addMessage('Network error while contacting the chatbot.', 'bot');
+      }
+    }
+
+    sendButton.addEventListener('click', submitQuestion);
+    questionInput.addEventListener('keypress', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        submitQuestion();
+      }
+    });
+  </script>
+</body>
+</html>
